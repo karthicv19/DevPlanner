@@ -1,78 +1,50 @@
 package com.example.devplanner.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
+@Getter
+@Setter
 public class UserEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "user_id" , nullable = false)
-    private Long userId;
+    private long id;
 
-    @Column(name = "user_name" , nullable = false)
-    private String userName;
+    @Column(name = "full_name", length = 100, nullable = false)
+    private String fullName;
 
-    @Column(name = "email" , nullable = false , unique = true)
+    @Column(name = "email", length = 254, nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password" , nullable = false)
-    private String password;
+    @Column(name = "password_hash", length = 255, nullable = false)
+    private String passwordHash;
 
-    @Column(name = "mobile_number")
-    private String mobileNumber;
+    @Column(name = "enabled", nullable = false)
+    private Boolean enabled = true;
 
-    @Column(name = "role")
-    private String role;
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    @Column(name = "last_login_at")
+    private LocalDateTime lastLoginAt;
 
     @PrePersist
-
-    public Long getUserId() {
-        return userId;
+    private void beforeInsert() {
+        LocalDateTime now = LocalDateTime.now();
+        createdAt = now;
+        updatedAt = now;
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
-    public String getUserName() {
-        return userName;
-    }
-
-    public void setUserName(String userName) {
-        this.userName = userName;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getMobileNumber() {
-        return mobileNumber;
-    }
-
-    public void setMobileNumber(String mobileNumber) {
-        this.mobileNumber = mobileNumber;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
-        this.role = role;
+    @PreUpdate
+    private void beforeUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 }
