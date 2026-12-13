@@ -17,7 +17,7 @@ public class UserRegistrationRequestDTO {
 	private String fullName;
 	
 	@NotBlank(message = "{user.email.required}")
-	@Size(max = 150, message = "{user.email.size}")
+	@Size(max = 254, message = "{user.email.size}")
 	@Email(message = "{user.email.invalid}")
 	private String email;
 	
