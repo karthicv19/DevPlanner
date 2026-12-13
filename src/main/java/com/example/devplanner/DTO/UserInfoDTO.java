@@ -8,5 +8,7 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 public class UserInfoDTO {
+	private Long userId;
+	private String fullName;
 	private String email;
 }

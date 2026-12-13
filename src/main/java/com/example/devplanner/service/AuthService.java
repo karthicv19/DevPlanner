@@ -10,6 +10,7 @@ import com.example.devplanner.exception.ApplicationException;
 import com.example.devplanner.exception.ErrorCode;
 import com.example.devplanner.repository.RevokedTokenRepository;
 import com.example.devplanner.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,10 +19,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class AuthService {
-    private static final String REGISTERATION_SUCCES = "Account created successfully";
+    private static final String REGISTRATION_SUCCESS = "Account created successfully";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -43,48 +46,87 @@ public class AuthService {
 
     @Transactional
     public String registerUser(UserRegistrationRequestDTO request) {
-        if(userRepository.existsByEmail(request.getEmail())) {
+
+        String email = normalizeEmail(request.getEmail());
+
+        if(userRepository.existsByEmailIgnoreCase(email)) {
             throw new ApplicationException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
-        UserEntity entity = new UserEntity();
-        entity.setEmail(request.getEmail());
-        entity.setFullName(request.getFullName());
-        entity.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        UserEntity user = new UserEntity();
 
-        userRepository.save(entity);
+        user.setEmail(email);
+        user.setFullName(request.getFullName().trim());
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setEnabled(true);
+
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new ApplicationException(ErrorCode.EMAIL_ALREADY_EXISTS);
+        }
 
 //        Logic to trigger registration success email
 
-        return REGISTERATION_SUCCES;
+        return REGISTRATION_SUCCESS;
     }
 
     public UserLoginResponseDTO login(UserLoginRequestDTO request) {
+
+        String email = normalizeEmail(request.getEmail());
+
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(email, request.getPassword())
         );
 
-        String accessToken = jwtService.generateToken(request.getEmail());
+        UserEntity user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ApplicationException(ErrorCode.INVALID_CREDENTIALS));
+
+        user.setLastLoginAt(Instant.now());
+        userRepository.save(user);
+
+        String accessToken = jwtService.generateToken(user.getId());
 
         UserLoginResponseDTO response = new UserLoginResponseDTO();
         response.setTokenType("Bearer");
         response.setAccessToken(accessToken);
-        response.setExpiresIn(jwtService.getExpiration());
-        response.setUser(new UserInfoDTO(request.getEmail()));
+        response.setExpiresIn(jwtService.getExpirationSeconds());
+        response.setUser(new UserInfoDTO(user.getId, user.getFullName(), user.getEmail()));
 
         return response;
     }
 
     public void logout(Jwt jwt) {
-        if(jwt.getId() == null || jwt.getExpiresAt() == null) {
+        if(jwt.getId() == null || jwt.getId() == null || jwt.getExpiresAt() == null || jwt.getSubject() == null) {
             throw new ApplicationException(ErrorCode.INVALID_TOKEN);
         }
 
-        RevokedTokenEntity entity = new RevokedTokenEntity();
-        entity.setTokenId(jwt.getId());
-        entity.setExpiresAt(jwt.getExpiresAt());
-        entity.setRevokedAt(Instant.now());
+        UUID jti;
+        Long userId;
 
-        revokedTokenRepository.save(entity);
+        try {
+            jti = UUID.fromString(jwt.getId());
+            userId = Long.valueOf(jwt.getSubject());
+        } catch (IllegalArgumentException e) {
+            throw new ApplicationException(ErrorCode.INVALID_TOKEN);
+        }
+
+        if(revokedTokenRepository.existsById(String.valueOf(jti))) {
+            throw new ApplicationException(ErrorCode.INVALID_TOKEN);
+        }
+
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApplicationException(ErrorCode.INVALID_TOKEN));
+
+        RevokedTokenEntity revokedToken = new RevokedTokenEntity();
+        revokedToken.setJti(jti);
+        revokedToken.setUser(user);
+        revokedToken.setExpiresAt(jwt.getExpiresAt());
+
+        revokedTokenRepository.save(revokedToken);
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase();
     }
 }

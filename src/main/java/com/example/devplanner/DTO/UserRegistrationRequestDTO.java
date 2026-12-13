@@ -10,7 +10,7 @@ import lombok.*;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@ToString(exclude = {"password"})
+@ToString(exclude = "password")
 public class UserRegistrationRequestDTO {
 	@NotBlank(message = "{user.fullname.required}")
 	@Size(max = 100, message = "{user.fullname.size}")

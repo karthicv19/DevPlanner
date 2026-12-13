@@ -9,8 +9,6 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 
 public interface RevokedTokenRepository extends JpaRepository<RevokedTokenEntity, String> {
-	boolean existsByTokenId(String tokenId);
-	
 	@Modifying
 	@Query("""
 			DELETE FROM RevokedTokenEntity r

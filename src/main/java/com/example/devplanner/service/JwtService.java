@@ -8,6 +8,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -16,18 +17,20 @@ public class JwtService {
 	private final JwtConfig jwtConfig;
 	private final JwtEncoder jwtEncoder;
 	
-	public JwtService(JwtEncoder jwtEncoder,JwtConfig jwtConfig) {
+	public JwtService(
+			JwtEncoder jwtEncoder,
+			JwtConfig jwtConfig) {
 		this.jwtEncoder = jwtEncoder;
 		this.jwtConfig = jwtConfig;
 	}
 	
-	public String generateToken(String email) {
+	public String generateToken(Long userId) {
 		Instant now = Instant.now();
 		Instant expiry = now.plusMillis(jwtConfig.getExpiration());
 		
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 				.issuer(jwtConfig.getIssuer())
-				.subject(email)
+				.subject(userId.toString())
 				.issuedAt(now)
 				.expiresAt(expiry)
 				.id(UUID.randomUUID().toString())
@@ -40,7 +43,7 @@ public class JwtService {
 				.getTokenValue();
 	}
 	
-	public long getExpiration() {
-		return jwtConfig.getExpiration();
+	public long getExpirationSeconds() {
+		return Duration.ofMillis(jwtConfig.getExpiration()).toSeconds();
 	}
 }

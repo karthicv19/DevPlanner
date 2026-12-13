@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 @Getter
 public enum ErrorCode {
 	EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "Email already exists"),
+	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid email or password"),
 	INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "Invalid token");
 	
 	private final HttpStatus status;
