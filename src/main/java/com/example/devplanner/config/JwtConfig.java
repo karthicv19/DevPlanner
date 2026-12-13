@@ -74,7 +74,7 @@ public class JwtConfig {
 			try {
 				UUID jti = UUID.fromString(jwt.getId());
 
-				if (revokedTokenRepository.existsById(String.valueOf(jti))) {
+				if (revokedTokenRepository.existsById(jti)) {
 					return invalidToken();
 				}
 

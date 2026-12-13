@@ -7,8 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.UUID;
 
-public interface RevokedTokenRepository extends JpaRepository<RevokedTokenEntity, String> {
+public interface RevokedTokenRepository extends JpaRepository<RevokedTokenEntity, UUID> {
 	@Modifying
 	@Query("""
 			DELETE FROM RevokedTokenEntity r

@@ -91,13 +91,15 @@ public class AuthService {
         response.setTokenType("Bearer");
         response.setAccessToken(accessToken);
         response.setExpiresIn(jwtService.getExpirationSeconds());
-        response.setUser(new UserInfoDTO(user.getId, user.getFullName(), user.getEmail()));
+        response.setUser(
+                new UserInfoDTO(user.getId(), user.getFullName(), user.getEmail())
+        );
 
         return response;
     }
 
     public void logout(Jwt jwt) {
-        if(jwt.getId() == null || jwt.getId() == null || jwt.getExpiresAt() == null || jwt.getSubject() == null) {
+        if(jwt == null || jwt.getId() == null || jwt.getExpiresAt() == null || jwt.getSubject() == null) {
             throw new ApplicationException(ErrorCode.INVALID_TOKEN);
         }
 
@@ -111,7 +113,7 @@ public class AuthService {
             throw new ApplicationException(ErrorCode.INVALID_TOKEN);
         }
 
-        if(revokedTokenRepository.existsById(String.valueOf(jti))) {
+        if(revokedTokenRepository.existsById(jti)) {
             throw new ApplicationException(ErrorCode.INVALID_TOKEN);
         }
 
@@ -127,6 +129,6 @@ public class AuthService {
     }
 
     private String normalizeEmail(String email) {
-        return email.trim().toLowerCase();
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }
